@@ -1,4 +1,5 @@
-cmake_minimum_required(VERSION 3.12)
+cmake_minimum_required(VERSION 3.22)
+project(compila_native LANGUAGES C CXX)
 
 include_directories(
         ${CMAKE_CURRENT_LIST_DIR}/opus/include
