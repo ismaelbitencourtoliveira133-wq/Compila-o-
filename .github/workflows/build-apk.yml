@@ -2,67 +2,30 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
-    inputs:
-      source_url:
-        description: "URL temporária do ZIP enviado pelo Compila APK"
-        required: false
-        type: string
-      build_id:
-        description: "Identificador do build no Compila APK"
-        required: false
-        type: string
+  push:
+    branches: [ "main", "master" ]
 
 jobs:
   build:
-    # ubuntu-22.04 é o runner x64 estável para o NDK 26.2 linux-x86_64.
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Baixar source enviada pelo app
-        if: ${{ inputs.source_url != '' }}
-        env:
-          SOURCE_URL: ${{ inputs.source_url }}
-        run: |
-          set -euo pipefail
-          rm -rf /tmp/compila-source
-          mkdir -p /tmp/compila-source
-          curl --fail --location --retry 3 --retry-delay 2 "$SOURCE_URL" --output /tmp/project.zip
-          unzip -q /tmp/project.zip -d /tmp/compila-source
-          shopt -s dotglob
-          entries=(/tmp/compila-source/*)
-          if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then
-            source_root="${entries[0]}"
-          else
-            source_root="/tmp/compila-source"
-          fi
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
-          cp -a "$source_root"/. .
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
           cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
       - name: Install Android build dependencies
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" "ndk;26.2.11394342" "cmake;3.22.1"
-
-      - name: Verify runner and NDK architecture
-        run: |
-          set -euo pipefail
-          test "$(uname -m)" = "x86_64"
-          file -L "$ANDROID_HOME/ndk/26.2.11394342/toolchains/llvm/prebuilt/linux-x86_64/bin/clang-17"
-          test -x "$ANDROID_HOME/ndk/26.2.11394342/toolchains/llvm/prebuilt/linux-x86_64/bin/clang-17"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0" "ndk;26.2.11394342" "cmake;3.22.1"
 
       - name: Normalize Gradle wrapper
         run: |
